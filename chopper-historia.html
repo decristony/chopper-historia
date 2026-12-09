@@ -943,6 +943,10 @@ body::before {
   color: #fff;
 }
 
+.btn.listen.no-voice {
+  opacity: 0.6;
+}
+
 .btn.listen[aria-pressed="true"] {
   background: var(--pink);
   color: #fff;
@@ -1571,6 +1575,22 @@ deck.addEventListener('focusin', e => { const g = e.target.closest('.gloss'); if
 deck.addEventListener('focusout', e => { if (e.target.closest('.gloss')) tip.classList.remove('on'); });
 
 /* ===== SÍNTESE DE VOZ (ja-JP) ===== */
+let currentUtterance = null; // mantém a referência: sem isso o navegador pode cortar a fala
+let voicesReady = false;
+let jaVoiceName = null;
+
+function pickJaVoice() {
+  const list = speechSynthesis.getVoices();
+  const v = list.find(v => /^ja/i.test(v.lang));
+  jaVoiceName = v ? v.name : null;
+  return v || null;
+}
+
+if ('speechSynthesis' in window) {
+  pickJaVoice();
+  speechSynthesis.addEventListener('voiceschanged', () => { pickJaVoice(); voicesReady = true; });
+}
+
 function speak(jaEl, btn) {
   if (!('speechSynthesis' in window)) return;
   const wasSpeaking = btn.getAttribute('aria-pressed') === 'true';
@@ -1578,17 +1598,31 @@ function speak(jaEl, btn) {
   if (wasSpeaking) return;
 
   const u = new SpeechSynthesisUtterance(jaEl.textContent);
+  currentUtterance = u;
   u.lang = 'ja-JP';
   u.rate = 0.86;
-  const v = speechSynthesis.getVoices().find(v => /^ja/i.test(v.lang));
+  const v = pickJaVoice();
   if (v) u.voice = v;
+  const NO_VOICE = 'Este computador não tem voz em japonês. No Windows: Configurações > Hora e idioma > Idioma > Adicionar japonês.';
+  btn.classList.toggle('no-voice', !v);
+  btn.title = v ? '' : NO_VOICE;
+
+  const reset = () => {
+    jaEl.classList.remove('speaking');
+    btn.setAttribute('aria-pressed', 'false');
+    if (currentUtterance === u) currentUtterance = null;
+  };
+  u.onend = reset;
+  u.onerror = e => {
+    reset();
+    if (e.error === 'interrupted' || e.error === 'canceled') return;
+    console.warn('Síntese de voz:', e.error);
+    btn.title = v ? 'Não foi possível ler em voz alta (' + e.error + ')' : NO_VOICE;
+    btn.classList.add('no-voice');
+  };
 
   jaEl.classList.add('speaking');
   btn.setAttribute('aria-pressed', 'true');
-  u.onend = u.onerror = () => {
-    jaEl.classList.remove('speaking');
-    btn.setAttribute('aria-pressed', 'false');
-  };
   speechSynthesis.speak(u);
 }
 
