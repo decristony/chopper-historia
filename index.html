@@ -426,6 +426,47 @@ body::before {
   transform: translateX(0) scale(1);
 }
 
+/* Fala final do Chopper (aparece ao chegar no último slide) */
+.final-speech {
+  display: none;
+  margin: 18px auto 0;
+  max-width: 440px;
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: #fff;
+  border: 2px solid var(--ink);
+  text-align: center;
+  color: var(--ink);
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.12);
+}
+
+.final-speech.show {
+  display: block;
+}
+
+.final-speech-pt {
+  display: block;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.final-speech-ja {
+  display: block;
+  margin-top: 8px;
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  color: #E86B8A;
+}
+
+.final-speech-romaji {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: #666;
+}
+
 /* Footstep dust/sakura puffs spawned while Chopper walks */
 .step-puff {
   position: absolute;
@@ -1614,6 +1655,16 @@ let puffCooldown = 0;
 let celebratedEnd = false;
 let lastTime = performance.now();
 
+// Fala final: fica visível enquanto o Chopper estiver no último slide
+const finalSpeech = document.createElement('div');
+finalSpeech.className = 'final-speech';
+finalSpeech.setAttribute('role', 'note');
+finalSpeech.innerHTML =
+  '<span class="final-speech-pt">Eu gosto muito do Chopper, porque ele é muito legal! Ele é corajoso, gentil e nunca desiste dos amigos.</span>' +
+  '<span class="final-speech-ja">かわいくて、やさしいです</span>' +
+  '<span class="final-speech-romaji">Kawaikute, yasashii desu</span>';
+slides[SLIDES.length - 1].appendChild(finalSpeech);
+
 const autoWalkBtn = document.getElementById('autoWalkBtn');
 const autoWalkIcon = document.getElementById('autoWalkIcon');
 const autoWalkLabel = document.getElementById('autoWalkLabel');
@@ -1675,9 +1726,11 @@ function walkLoop(now) {
   if (cur === SLIDES.length - 1 && walkPct >= targetPct && !celebratedEnd) {
     celebratedEnd = true;
     trailGoal.classList.add('reached');
+    finalSpeech.classList.add('show');
     triggerChopperReaction('やったー！とうちゃく♪');
   } else if (cur !== SLIDES.length - 1) {
     trailGoal.classList.remove('reached');
+    finalSpeech.classList.remove('show');
   }
 
   const xPx = walkPct * trackW;
