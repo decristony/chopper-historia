@@ -818,10 +818,6 @@ body::before {
   transition: background 220ms var(--ease-out);
 }
 
-.ja.speaking {
-  background: var(--pink-soft);
-}
-
 .ro {
   margin: 0.15em 0 0.7em;
   color: var(--ink-muted);
@@ -940,15 +936,6 @@ body::before {
 .btn.toggle[aria-pressed="true"] {
   background: var(--battle);
   border-color: var(--battle);
-  color: #fff;
-}
-
-.btn.listen.no-voice {
-  opacity: 0.6;
-}
-
-.btn.listen[aria-pressed="true"] {
-  background: var(--pink);
   color: #fff;
 }
 
@@ -1338,14 +1325,6 @@ SLIDES.forEach((s, i) => {
       <p class="pt">${esc(s.pt)}</p>
       <div class="actions">
         ${s.toggle ? '<button class="btn toggle" aria-pressed="false">かわいい もうど · Modo Fofo</button>' : ''}
-        <button class="btn listen" aria-pressed="false">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-            <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
-            <path d="M19 5.5a9.5 9.5 0 0 1 0 13"/>
-          </svg>
-          きく · Ouvir
-        </button>
         ${s.back ? '<button class="btn back">↺ はじめへ · Recomeçar</button>' : ''}
       </div>
     </article>`;
@@ -1412,12 +1391,6 @@ let autoPlay = true;
 let slideElapsed = 0;
 let imgElapsed = 0;
 
-function stopSpeech() {
-  if ('speechSynthesis' in window) speechSynthesis.cancel();
-  document.querySelectorAll('.ja.speaking').forEach(el => el.classList.remove('speaking'));
-  document.querySelectorAll('.listen').forEach(b => b.setAttribute('aria-pressed', 'false'));
-}
-
 function go(i) {
   const n = SLIDES.length;
   cur = (i + n) % n;
@@ -1437,7 +1410,6 @@ function go(i) {
   nextBtn.textContent = cur === n - 1 ? '↺ はじめへ' : 'つぎ →';
 
   history.replaceState(null, '', '#' + (cur + 1));
-  stopSpeech();
   tip.classList.remove('on');
 }
 
@@ -1486,13 +1458,6 @@ deck.addEventListener('click', e => {
   if (variantBtn) {
     setVariant(variantBtn.closest('.slide'), Number(variantBtn.dataset.variant));
     imgElapsed = 0;
-    return;
-  }
-
-  const listen = e.target.closest('.listen');
-  if (listen) {
-    const sec = listen.closest('.slide');
-    speak(sec.querySelector('.ja'), listen);
     return;
   }
 
@@ -1573,65 +1538,6 @@ deck.addEventListener('mouseover', e => { const g = e.target.closest('.gloss'); 
 deck.addEventListener('mouseout', e => { if (e.target.closest('.gloss')) tip.classList.remove('on'); });
 deck.addEventListener('focusin', e => { const g = e.target.closest('.gloss'); if (g) showTip(g); });
 deck.addEventListener('focusout', e => { if (e.target.closest('.gloss')) tip.classList.remove('on'); });
-
-/* ===== SÍNTESE DE VOZ (ja-JP) ===== */
-let currentUtterance = null; // mantém a referência: sem isso o navegador pode cortar a fala
-let voicesReady = false;
-let jaVoiceName = null;
-
-function pickJaVoice() {
-  const list = speechSynthesis.getVoices();
-  const v = list.find(v => /^ja/i.test(v.lang));
-  jaVoiceName = v ? v.name : null;
-  return v || null;
-}
-
-if ('speechSynthesis' in window) {
-  pickJaVoice();
-  speechSynthesis.addEventListener('voiceschanged', () => { pickJaVoice(); voicesReady = true; });
-}
-
-function speak(jaEl, btn) {
-  if (!('speechSynthesis' in window)) return;
-  const wasSpeaking = btn.getAttribute('aria-pressed') === 'true';
-  stopSpeech();
-  if (wasSpeaking) return;
-
-  const u = new SpeechSynthesisUtterance(jaEl.textContent);
-  currentUtterance = u;
-  u.lang = 'ja-JP';
-  u.rate = 0.86;
-  const v = pickJaVoice();
-  if (v) u.voice = v;
-  const NO_VOICE = 'Este computador não tem voz em japonês. No Windows: Configurações > Hora e idioma > Idioma > Adicionar japonês.';
-  btn.classList.toggle('no-voice', !v);
-  btn.title = v ? '' : NO_VOICE;
-
-  const reset = () => {
-    jaEl.classList.remove('speaking');
-    btn.setAttribute('aria-pressed', 'false');
-    if (currentUtterance === u) currentUtterance = null;
-  };
-  u.onend = reset;
-  u.onerror = e => {
-    reset();
-    if (e.error === 'interrupted' || e.error === 'canceled') return;
-    console.warn('Síntese de voz:', e.error);
-    btn.title = v ? 'Não foi possível ler em voz alta (' + e.error + ')' : NO_VOICE;
-    btn.classList.add('no-voice');
-  };
-
-  jaEl.classList.add('speaking');
-  btn.setAttribute('aria-pressed', 'true');
-  speechSynthesis.speak(u);
-}
-
-if (!('speechSynthesis' in window)) {
-  document.querySelectorAll('.listen').forEach(b => {
-    b.disabled = true;
-    b.title = 'Este navegador não suporta síntese de voz';
-  });
-}
 
 /* ===== CHOPPER NA BARRA DE PROGRESSO (FRAMES REAIS DE tony chopper.mp4) ===== */
 const SPRITE_FRAMES = 10;
