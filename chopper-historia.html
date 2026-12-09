@@ -451,22 +451,6 @@ body::before {
   line-height: 1.4;
 }
 
-.final-speech-ja {
-  display: block;
-  margin-top: 8px;
-  font-family: 'Noto Sans JP', sans-serif;
-  font-size: 18px;
-  font-weight: 800;
-  color: #E86B8A;
-}
-
-.final-speech-romaji {
-  display: block;
-  margin-top: 2px;
-  font-size: 13px;
-  color: #666;
-}
-
 /* Footstep dust/sakura puffs spawned while Chopper walks */
 .step-puff {
   position: absolute;
@@ -1659,10 +1643,7 @@ let lastTime = performance.now();
 const finalSpeech = document.createElement('div');
 finalSpeech.className = 'final-speech';
 finalSpeech.setAttribute('role', 'note');
-finalSpeech.innerHTML =
-  '<span class="final-speech-pt">Eu gosto muito do Chopper, porque ele é muito legal! Ele é corajoso, gentil e nunca desiste dos amigos.</span>' +
-  '<span class="final-speech-ja">かわいくて、やさしいです</span>' +
-  '<span class="final-speech-romaji">Kawaikute, yasashii desu</span>';
+finalSpeech.innerHTML = '<span class="final-speech-pt">Eu gosto do Tony Tony Chopper, porque ele é muito legal!</span>';
 slides[SLIDES.length - 1].appendChild(finalSpeech);
 
 const autoWalkBtn = document.getElementById('autoWalkBtn');
